@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Biblia de Auditoría de Sistemas, una guía rápida de ITIL 4 e ISO/IEC 20000-1.">
+  <title>Biblia de Auditoría de Sistemas · Grupo 6</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="search.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#consulta">Ir a la consulta</a>
+  <header class="site-header">
+    <div class="shell masthead">
+      <a class="brand" href="#inicio"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span> Auditoría<span class="brand-accent">TI</span></a>
+      <nav aria-label="Navegación principal"><a href="#consulta">Consultar fichas</a><a href="#fuentes">Fuentes</a></nav>
+      <span class="group">GRUPO 6 · ITSM</span>
+    </div>
+  </header>
+  <main id="inicio" class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> AUDITORÍA DE SISTEMAS</p>
+        <h1 id="title">Biblia de Auditoría<br class="hero-break"> de Sistemas</h1>
+        <p class="subtitle">ITIL 4 <span>&</span> ISO/IEC 20000-1:2018</p>
+        <p class="lede">Consulta qué revisar, qué evidencia pedir y cómo probar un requisito o una práctica de gestión de servicios.</p>
+      </div>
+      <div class="hero-graphic" aria-hidden="true">
+        <div class="rings"></div><div class="orbit-dot orbit-one"></div><div class="orbit-dot orbit-two"></div>
+        <div class="graphic-card graphic-iso"><span>§</span><div><strong>ISO/IEC 20000-1</strong><small>Requisitos del SGS</small></div></div>
+        <div class="graphic-card graphic-itil"><span>✦</span><div><strong>ITIL 4</strong><small>Prácticas y conceptos</small></div></div>
+      </div>
+    </section>
+
+    <section id="consulta" class="workspace" aria-label="Consultar fichas">
+      <details class="index" open>
+        <summary class="index-head"><h2>Palabras clave</h2><span id="keyword-count"></span></summary>
+        <div id="keywords"></div>
+      </details>
+      <div class="results-panel">
+        <form id="search-form" role="search">
+          <label for="query" class="search-label">Buscar en el catálogo</label>
+          <div class="search-box">
+            <span class="magnifier" aria-hidden="true"></span>
+            <input id="query" type="search" placeholder="Prueba 8.6.1, SLA o cambio de emergencia" autocomplete="off">
+            <button id="clear" type="button" hidden aria-label="Limpiar búsqueda">×</button>
+          </div>
+          <div class="search-meta">
+            <div class="filters" role="group" aria-label="Filtrar por marco">
+              <button type="button" data-framework="all" aria-pressed="true">Todos</button>
+              <button type="button" data-framework="iso" aria-pressed="false">ISO/IEC 20000-1</button>
+              <button type="button" data-framework="itil" aria-pressed="false">ITIL 4</button>
+            </div>
+            <button type="button" id="reset" class="text-button" hidden>Restablecer filtros</button>
+          </div>
+        </form>
+        <noscript>Activa JavaScript en el navegador para consultar el catálogo.</noscript>
+        <div class="result-head"><h2>Fichas de auditoría</h2><p id="status" role="status" aria-live="polite"></p></div>
+        <div id="results" class="results"></div>
+        <div id="more-row" class="more-row" hidden><button id="more" type="button" class="more">Mostrar más fichas</button></div>
+      </div>
+    </section>
+    <footer id="fuentes" aria-labelledby="source-title">
+      <div><h2 id="source-title">Fuentes de referencia</h2><p>Las fichas son una síntesis académica. La evidencia y las pruebas son ejemplos que se adaptan al alcance de la auditoría.</p></div>
+      <ul id="source-list"></ul>
+    </footer>
+  </main>
+</body>
+</html>

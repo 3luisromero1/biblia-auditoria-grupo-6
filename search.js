@@ -1,0 +1,82 @@
+((root) => {
+  'use strict';
+
+  function normalize(value) {
+    return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9.]+/g, ' ').replace(/\.(?!\d)/g, ' ').trim();
+  }
+
+  const words = new Set(['a', 'al', 'con', 'como', 'cual', 'de', 'del', 'el', 'en', 'es', 'la', 'las', 'lo', 'los', 'para', 'por', 'que', 'se', 'un', 'una', 'y', 'gestion', 'manejo', 'numeral', 'control']);
+  const referencePattern = /^\d+(?:\.\d+)+$/;
+
+  function includesTerm(value, term) {
+    if (referencePattern.test(term)) {
+      return value.split(/\s+/).some(word => word === term || word.startsWith(term + '.'));
+    }
+    if (term.length < 4) return value.split(/\s+/).includes(term);
+    return value.includes(term);
+  }
+
+  function buildSearch(data) {
+    const keywords = Object.entries(data.keywordGroups).flatMap(([group, terms]) =>
+      Object.entries(terms).map(([label, aliases]) => ({
+        group, label, phrases: [label, ...aliases.split('|')].map(normalize)
+      }))
+    );
+
+    const catalog = data.entries.map(entry => {
+      const framework = entry.framework === 'iso' ? 'ISO/IEC 20000-1:2018' : 'ITIL 4';
+      return {
+        entry,
+        code: normalize(entry.reference),
+        head: normalize(framework + ' ' + entry.title + ' ' + entry.reference),
+        aliases: keywords.filter(keyword => entry.topics.includes(keyword.label)).flatMap(keyword => keyword.phrases),
+        body: normalize([entry.objective, ...entry.evidence, entry.test, entry.risk].join(' '))
+      };
+    });
+
+    function find({ query = '', framework = 'all', keyword = '' } = {}) {
+      const phrase = normalize(query);
+      const allTokens = phrase.split(/\s+/).filter(Boolean);
+      const tokens = allTokens.filter(token => !words.has(token));
+      const effectiveTokens = tokens.length ? tokens : allTokens;
+      const isoChapter = /^(?:capitulo|clausula|numeral|seccion|iso(?: iec)?) (\d+)$/.exec(phrase);
+      const namedFramework = /^(?:iso(?: iec)?(?: 20000(?: 1(?::? ?2018)?)?)?|itil(?: 4)?)$/.test(phrase);
+      const matches = catalog.flatMap(item => {
+        const { entry, code, head, aliases, body } = item;
+        if (framework !== 'all' && entry.framework !== framework) return [];
+        if (keyword) return entry.topics.includes(keyword) ? [{ entry, rank: 0 }] : [];
+        if (!phrase) return [{ entry, rank: 0 }];
+        if (isoChapter) {
+          return entry.framework === 'iso' && code.split(' ').some(part => part === isoChapter[1] || part.startsWith(isoChapter[1] + '.'))
+            ? [{ entry, rank: 0 }] : [];
+        }
+        if (namedFramework) {
+          return phrase.startsWith(entry.framework) ? [{ entry, rank: 0 }] : [];
+        }
+
+        if (entry.framework === 'iso' && effectiveTokens.length === 1 && referencePattern.test(effectiveTokens[0])) {
+          const term = effectiveTokens[0];
+          return includesTerm(code, term) ? [{ entry, rank: code.split(' ').includes(term) ? 100 : 70 }] : [];
+        }
+        const singular = token => token.replace(/s$/, '');
+        const inText = (value, token) => includesTerm(value, token) || (token.length > 4 && includesTerm(value, singular(token)));
+        const matchesAlias = effectiveTokens.some(token => aliases.includes(token)) || aliases.includes(phrase);
+        if (!aliases.includes(phrase) && !effectiveTokens.every(token =>
+          inText(head, token) || aliases.some(alias => inText(alias, token)) || inText(body, token))) return [];
+
+        const rank = (head.includes(phrase) ? 40 : 0) + (aliases.includes(phrase) ? 55 : 0)
+          + (matchesAlias ? 12 : 0)
+          + effectiveTokens.reduce((score, token) => score +
+            (inText(code, token) ? 9 : inText(head, token) ? 6 : aliases.some(alias => inText(alias, token)) ? 4 : 1), 0);
+        return [{ entry, rank }];
+      });
+      return matches.sort((left, right) => right.rank - left.rank).map(item => item.entry);
+    }
+
+    return { find, keywords };
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { buildSearch, normalize };
+  else root.auditSearch = { buildSearch };
+})(typeof window === 'object' ? window : globalThis);
