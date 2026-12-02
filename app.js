@@ -72,7 +72,10 @@
     division.id = entry.id;
     const meta = element('div', 'card-meta');
     meta.append(element('span', 'badge', entry.framework === 'iso' ? 'ISO/IEC 20000-1:2018' : 'ITIL 4'));
-    meta.append(element('span', 'card-type', entry.framework === 'iso' ? 'Requisito' : entry.source === 'foundation' ? 'Concepto' : 'Práctica'));
+    const type = entry.framework === 'iso'
+      ? (/^[1-3](?:\.|$)/.test(entry.reference) ? 'Referencia' : 'Requisito')
+      : (entry.source === 'foundation' ? 'Concepto' : 'Práctica');
+    meta.append(element('span', 'card-type', type));
     const heading = element('h3', '', entry.title);
     heading.tabIndex = -1;
     division.append(meta, heading);
