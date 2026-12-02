@@ -59,3 +59,14 @@ test('framework filters compose with query and index, including empty results', 
   assert.equal(find().length, data.entries.length);
   assert.equal(find({ query: 'ITIL 4' }).length, data.entries.filter(entry => entry.framework === 'itil').length);
 });
+
+test('information security is accessible in ITIL 4 and ISO by text and index', () => {
+  const topic = 'Seguridad de la información';
+  const practice = 'itil-information-security-management';
+  for (const query of ['segur', topic, 'information security management']) {
+    assert.equal(find({ query, framework: 'itil' })[0]?.id, practice, query);
+  }
+  assert.deepEqual(ids(find({ keyword: topic, framework: 'itil' })), [practice]);
+  assert.deepEqual(ids(find({ keyword: topic })), ['iso-8-7-3', practice]);
+  assert.deepEqual(ids(find({ query: '8.7.3' })), ['iso-8-7-3']);
+});
