@@ -12,6 +12,24 @@
   const keywordButtons = new Map();
   const pageSize = 10;
   const state = { query: '', framework: 'all', keyword: '', limit: pageSize };
+  function readLocation() {
+    const params = new URLSearchParams(location.search);
+    const framework = params.get('marco');
+    const topic = params.get('tema') || '';
+    state.framework = ['iso', 'itil'].includes(framework) ? framework : 'all';
+    state.keyword = keywords.some(record => record.label === topic) ? topic : '';
+    state.query = state.keyword ? '' : (params.get('q') || '').slice(0, 180);
+    input.value = state.keyword || state.query;
+  }
+  function saveLocation() {
+    const url = new URL(location.href);
+    const values = { q: state.query.trim(), marco: state.framework === 'all' ? '' : state.framework, tema: state.keyword };
+    for (const [key, value] of Object.entries(values)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    try { if (url.href !== location.href) history.replaceState(null, '', url); } catch (_) { /* File-URL restrictions must not block search. */ }
+  }
 
   function element(tag, className, value) {
     const node = document.createElement(tag);
@@ -73,9 +91,10 @@
     const meta = element('div', 'card-meta');
     meta.append(element('span', 'badge', entry.framework === 'iso' ? 'ISO/IEC 20000-1:2018' : 'ITIL 4'));
     const type = entry.framework === 'iso'
-      ? (/^[1-3](?:\.|$)/.test(entry.reference) ? 'Referencia' : 'Requisito')
+      ? (/^3\.[12]\.\d+$/.test(entry.reference) ? 'Definición' : /^[1-3](?:\.|$)/.test(entry.reference) ? 'Referencia' : 'Requisito')
       : (entry.source === 'foundation' ? 'Concepto' : 'Práctica');
     meta.append(element('span', 'card-type', type));
+    if (entry.source === 'climate') meta.append(element('span', 'amendment', 'Enmienda 1:2024'));
     const heading = element('h3', '', entry.title);
     heading.tabIndex = -1;
     division.append(meta, heading);
@@ -89,18 +108,31 @@
     );
     const cardFooter = element('div', 'card-footer');
     cardFooter.append(link(data.sources[entry.source], 'Consultar fuente ↗'));
-    division.append(body, cardFooter);
+    const details = element('details', 'card-details');
+    const summary = element('summary', '', 'Ver evidencia, prueba y riesgo');
+    summary.setAttribute('aria-label', 'Ver detalle: ' + entry.title);
+    const compact = $('#compact').getAttribute('aria-pressed') === 'true';
+    details.open = !compact;
+    details.append(summary, body);
+    division.append(details, cardFooter);
     return division;
   }
 
   function render({ append = false } = {}) {
     const records = find(state);
-    $('#status').textContent = records.length + (records.length === 1 ? ' resultado' : ' resultados');
+    const shown = Math.min(state.limit, records.length);
+    $('#status').textContent = records.length === 0 ? '0 resultados'
+      : shown === records.length ? records.length + (records.length === 1 ? ' resultado' : ' resultados')
+      : shown + ' de ' + records.length + ' resultados';
     const first = append ? resultList.children.length : 0;
     if (!append) resultList.replaceChildren();
     if (records.length === 0) {
       const empty = element('div', 'empty');
       empty.append(element('h3', '', 'No hay coincidencias'), element('p', '', 'Prueba un término más corto o restablece los filtros.'));
+      const clearAll = element('button', 'more', 'Limpiar búsqueda y filtros');
+      clearAll.type = 'button';
+      clearAll.addEventListener('click', () => reset.click());
+      empty.append(clearAll);
       resultList.append(empty);
     } else {
       const fragment = document.createDocumentFragment();
@@ -118,7 +150,27 @@
   function update(changes) {
     Object.assign(state, changes, { limit: pageSize });
     render();
+    saveLocation();
   }
+
+  function runExample(query, framework, goToSearch) {
+    input.value = query;
+    update({ query, framework, keyword: '' });
+    if (goToSearch) $('#consulta').scrollIntoView({ block: 'start' });
+  }
+  for (const button of document.querySelectorAll('[data-example]')) {
+    button.addEventListener('click', () => runExample(button.dataset.example, button.dataset.only || 'all', false));
+  }
+  for (const button of document.querySelectorAll('[data-preset]')) {
+    button.addEventListener('click', () => runExample('', button.dataset.preset, true));
+  }
+  $('#compact').addEventListener('click', event => {
+    const button = event.currentTarget;
+    const active = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(active));
+    resultList.querySelectorAll('.card-details').forEach(details => { details.open = !active; });
+  });
+  window.addEventListener('popstate', () => { readLocation(); state.limit = pageSize; render(); });
 
   input.addEventListener('input', () => update({ query: input.value, keyword: '' }));
   input.addEventListener('keydown', event => {
@@ -149,6 +201,11 @@
     item.append(link(source));
     $('#source-list').append(item);
   }
+  $('#total-count').textContent = data.entries.length;
+  $('#iso-count').textContent = data.entries.filter(entry => entry.framework === 'iso').length;
+  $('#itil-count').textContent = data.entries.filter(entry => entry.framework === 'itil' && entry.source !== 'foundation').length;
+  $('.overview').hidden = false;
+  readLocation();
   mountIndex();
   render();
 })();

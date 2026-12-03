@@ -3,7 +3,7 @@
 
   function normalize(value) {
     return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-      .replace(/(\d)\s*\.\s*(?=\d)/g, '$1.').replace(/[^a-z0-9.]+/g, ' ')
+      .replace(/\bitil\s*4\b/g, 'itil 4').replace(/\biso\s*(?=(?:iec\s*)?20000)/g, 'iso ').replace(/(\d)\s*[.,]\s*(?=\d)/g, '$1.').replace(/[^a-z0-9.]+/g, ' ')
       .replace(/(^|\D)\.|\.(?!\d)/g, '$1 ').replace(/\s+/g, ' ').trim();
   }
 
@@ -39,7 +39,13 @@
     });
 
     function find({ query = '', framework = 'all', keyword = '' } = {}) {
-      const phrase = normalize(query);
+      const raw = normalize(query);
+      const mentions = new Set();
+      const phrase = raw.replace(/\bitil 4\b|\biso (?:iec )?20000(?: 1)?(?: 2018)?\b/g, name => {
+        mentions.add(name.startsWith('iso') ? 'iso' : 'itil');
+        return ' ';
+      }).replace(/\s+/g, ' ').trim();
+      const implied = mentions.size === 1 ? [...mentions][0] : 'all';
       const allTokens = phrase.split(/\s+/).filter(Boolean);
       const tokens = allTokens.filter(token => !words.has(token));
       const effectiveTokens = tokens.length ? tokens : allTokens;
@@ -48,6 +54,7 @@
       const matches = catalog.flatMap(item => {
         const { entry, code, codeParts, head, aliases, body } = item;
         if (framework !== 'all' && entry.framework !== framework) return [];
+        if (implied !== 'all' && entry.framework !== implied) return [];
         if (keyword) return entry.topics.includes(keyword) ? [{ entry, rank: 0 }] : [];
         if (!phrase) return [{ entry, rank: 0 }];
         if (isoChapter) {
@@ -64,13 +71,15 @@
           return entry.framework === 'iso' && includesTerm(code, term)
             ? [{ entry, rank: codeParts.includes(term) ? 100 : 70 }] : [];
         }
+        const explicitRefs = effectiveTokens.filter(token => referencePattern.test(token));
+        if (explicitRefs.length && (entry.framework !== 'iso' || !explicitRefs.every(term => includesTerm(code, term)))) return [];
         const singular = token => token.replace(/s$/, '');
         const inText = (value, token) => includesTerm(value, token) || (token.length > 4 && includesTerm(value, singular(token)));
         const matchesAlias = effectiveTokens.some(token => aliases.includes(token)) || aliases.includes(phrase);
         if (!aliases.includes(phrase) && !effectiveTokens.every(token =>
           inText(head, token) || aliases.some(alias => inText(alias, token)) || inText(body, token))) return [];
 
-        const rank = (head.includes(phrase) ? 40 : 0) + (aliases.includes(phrase) ? 55 : 0)
+        const rank = (explicitRefs.some(term => codeParts.includes(term)) ? 100 : 0) + (head.includes(phrase) ? 40 : 0) + (aliases.includes(phrase) ? 55 : 0)
           + (matchesAlias ? 12 : 0)
           + effectiveTokens.reduce((score, token) => score +
             (inText(code, token) ? 9 : inText(head, token) ? 6 : aliases.some(alias => inText(alias, token)) ? 4 : 1), 0);

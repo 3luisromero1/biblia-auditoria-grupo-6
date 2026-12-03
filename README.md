@@ -27,7 +27,9 @@ Abre `index.html` en Edge, Chrome o Firefox. También puedes servir la carpeta c
 | `segur` con filtro ITIL 4 | Gestión de la seguridad de la información. |
 | `8.7.3.2` | Controles de seguridad de la información según ISO. |
 | `3.2.20` | Referencia del glosario para acuerdo de nivel de servicio. |
-| `cambio climático` | La ficha de contexto y partes interesadas vinculada a la Enmienda 1:2024. |
+| `cambio climático` | Las fichas 4.1 y 4.2, vinculadas a la Enmienda 1:2024. |
+
+La portada muestra la cobertura real del catálogo. Puedes filtrar por marco, usar consultas rápidas o activar la vista compacta para desplegar solo las fichas que necesites. Las consultas y filtros quedan en la URL al abrir la página publicada.
 
 ## Código
 

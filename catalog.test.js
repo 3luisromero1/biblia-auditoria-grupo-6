@@ -29,12 +29,12 @@ test('the index meets the rubric and every keyword returns only its linked cards
 });
 
 test('clause searches distinguish adjacent ISO subclauses and support prefixes', () => {
-  for (const clause of ['8.6.1', '8.6.2', '8.6.3', '8.3.3', '8.5.1', '9.2']) {
+  for (const clause of ['8.6.1', '8.6.2', '8.6.3', '8.3.3', '8.5.1.1', '8.7.3.2', '9.2.2', '10.1.2']) {
     assert.deepEqual(ids(find({ query: clause })), ['iso-' + clause.replaceAll('.', '-')]);
   }
-  assert.deepEqual(ids(find({ query: '8.6' })), ['iso-8-6-1', 'iso-8-6-3', 'iso-8-6-2']);
-  assert.equal(find({ query: 'capítulo 9' }).length, 4);
-  assert.equal(find({ query: 'numeral 4.2' })[0].id, 'iso-4-1-y-4-2');
+  assert.deepEqual(new Set(ids(find({ query: '8.6' }))), new Set(['iso-8-6', 'iso-8-6-1', 'iso-8-6-3', 'iso-8-6-2']));
+  assert.equal(find({ query: 'capítulo 9' }).length, 7);
+  assert.equal(find({ query: 'numeral 4.2' })[0].id, 'iso-4-2');
   assert.equal(find({ query: 'ISO/IEC 20000-1 8.6.1' })[0].id, 'iso-8-6-1');
   assert.equal(find({ query: '8.6.10' }).length, 0);
 });
@@ -45,7 +45,7 @@ test('case, accents, acronyms, synonyms and practice names work', () => {
     ['ANS', 'iso-8-3-3'], ['SLA', 'iso-8-3-3'], ['CMDB', 'iso-8-2-6'],
     ['RCA', 'itil-problem-management'], ['Change Enablement', 'itil-change-enablement'],
     ['cambio de emergencia', 'iso-8-5-1'], ['catalogo', 'iso-8-2-4'],
-    ['cambio climático', 'iso-4-1-y-4-2'], ['principios rectores', 'itil-guiding-principles']
+    ['cambio climático', 'iso-4-1'], ['principios rectores', 'itil-guiding-principles']
   ]) {
     assert.ok(ids(find({ query }).slice(0, 2)).includes(expected), query);
   }
@@ -53,7 +53,7 @@ test('case, accents, acronyms, synonyms and practice names work', () => {
 
 test('framework filters compose with query and index, including empty results', () => {
   assert.ok(find({ query: 'SLA', framework: 'itil' }).every(entry => entry.framework === 'itil'));
-  assert.deepEqual(ids(find({ keyword: 'Cambios', framework: 'iso' })), ['iso-8-5-1']);
+  assert.ok(find({ keyword: 'Cambios', framework: 'iso' }).every(entry => entry.framework === 'iso' && entry.topics.includes('Cambios')));
   assert.equal(find({ keyword: 'Auditoría interna', framework: 'itil' }).length, 0);
   assert.equal(find({ query: '<script>alert(1)</script>' }).length, 0);
   assert.equal(find().length, data.entries.length);
@@ -67,6 +67,47 @@ test('information security is accessible in ITIL 4 and ISO by text and index', (
     assert.equal(find({ query, framework: 'itil' })[0]?.id, practice, query);
   }
   assert.deepEqual(ids(find({ keyword: topic, framework: 'itil' })), [practice]);
-  assert.deepEqual(ids(find({ keyword: topic })), ['iso-8-7-3', practice]);
-  assert.deepEqual(ids(find({ query: '8.7.3' })), ['iso-8-7-3']);
+  assert.ok(ids(find({ keyword: topic })).includes('iso-8-7-3'));
+  assert.deepEqual(ids(find({ query: '8.7.3' })), ['iso-8-7-3', 'iso-8-7-3-1', 'iso-8-7-3-2', 'iso-8-7-3-3']);
+});
+
+
+test('all ISO sections, numbered requirements and definitions are searchable', () => {
+  const sections = '1 1.1 1.2 2 3 3.1 3.2 4 4.1 4.2 4.3 4.4 5 5.1 5.2 5.2.1 5.2.2 5.3 6 6.1 6.2 6.2.1 6.2.2 6.3 7 7.1 7.2 7.3 7.4 7.5 7.5.1 7.5.2 7.5.3 7.5.4 7.6 8 8.1 8.2 8.2.1 8.2.2 8.2.3 8.2.4 8.2.5 8.2.6 8.3 8.3.1 8.3.2 8.3.3 8.3.4 8.3.4.1 8.3.4.2 8.4 8.4.1 8.4.2 8.4.3 8.5 8.5.1 8.5.1.1 8.5.1.2 8.5.1.3 8.5.2 8.5.2.1 8.5.2.2 8.5.2.3 8.5.3 8.6 8.6.1 8.6.2 8.6.3 8.7 8.7.1 8.7.2 8.7.3 8.7.3.1 8.7.3.2 8.7.3.3 9 9.1 9.2 9.2.1 9.2.2 9.3 9.4 10 10.1 10.1.1 10.1.2 10.2'.split(' ');
+  const terms = [21, 29].flatMap((count, index) => Array.from({ length: count }, (_, term) => '3.' + (index + 1) + '.' + (term + 1)));
+  assert.deepEqual(new Set(data.entries.filter(e => e.framework === 'iso').map(e => e.reference)), new Set([...sections, ...terms]));
+  for (const reference of [...sections, ...terms]) assert.equal(find({ query: reference })[0]?.reference, reference);
+  assert.equal(find({ query: '8 . 7 . 3 . 2' })[0]?.reference, '8.7.3.2');
+  assert.deepEqual(ids(find({ keyword: 'Cambio climático' })), ['iso-4-1', 'iso-4-2']);
+});
+
+test('all 34 ITIL practices are present and searchable by their official names', () => {
+  const names = 'Architecture management|Availability management|Business analysis|Capacity and performance management|Change enablement|Continual improvement|Deployment management|IT asset management|Incident management|Information security management|Infrastructure and platform management|Knowledge management|Measurement and reporting|Monitoring and event management|Organizational change management|Portfolio management|Problem management|Project management|Relationship management|Release management|Risk management|Service catalogue management|Service configuration management|Service continuity management|Service design|Service desk|Service financial management|Service level management|Service request management|Service validation and testing|Software development and management|Strategy management|Supplier management|Workforce and talent management'.split('|');
+  assert.deepEqual(new Set(data.entries.filter(e => e.framework === 'itil' && e.source !== 'foundation').map(e => e.reference)), new Set(names));
+  for (const query of names) assert.equal(find({ query, framework: 'itil' })[0]?.reference, query);
+});
+
+test('coverage cannot silently regress below 179 cards and 49 keywords', () => {
+  assert.equal(data.entries.length, 179);
+  assert.equal(keywords.length, 49);
+  assert.equal(data.entries.filter(entry => entry.framework === 'iso').length, 138);
+  assert.equal(data.entries.filter(entry => entry.framework === 'itil').length, 41);
+  const climate = find({ keyword: 'Cambio climático' });
+  assert.deepEqual(climate.map(entry => [entry.reference, entry.source]), [['4.1', 'climate'], ['4.2', 'climate']]);
+});
+
+test('search recognizes compact framework names and common security synonyms', () => {
+  assert.equal(find({ query: 'ITIL4' }).length, 41);
+  assert.equal(find({ query: 'ISO20000-1:2018' }).length, 138);
+  const target = 'itil-information-security-management';
+  assert.equal(find({ query: 'ITIL4 seguridad informática' })[0]?.id, target);
+  assert.equal(find({ query: 'ciberseguridad', framework: 'itil' })[0]?.id, target);
+  assert.equal(find({ query: 'ITIL4 SLA', framework: 'iso' }).length, 0);
+});
+
+test('clause searches accept comma separators and keep exact references with a title', () => {
+  assert.equal(find({ query: '8,7,3,2' })[0]?.id, 'iso-8-7-3-2');
+  assert.equal(find({ query: '§8.7.3.2' })[0]?.id, 'iso-8-7-3-2');
+  assert.equal(find({ query: 'ISO 20000-1 8.6.1 incidentes' })[0]?.id, 'iso-8-6-1');
+  assert.equal(find({ query: '9.2.2 auditoría' })[0]?.id, 'iso-9-2-2');
 });
