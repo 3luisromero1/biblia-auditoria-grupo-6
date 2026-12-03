@@ -11,7 +11,10 @@
   const filters = [...document.querySelectorAll('[data-framework]')];
   const keywordButtons = new Map();
   const pageSize = 10;
-  const state = { query: '', framework: 'all', keyword: '', limit: pageSize };
+  const state = { query: '', framework: 'all', keyword: '', entry: '', limit: pageSize };
+  const entriesById = new Map(data.entries.map(entry => [entry.id, entry]));
+  const browseGroups = window.auditBrowse.buildGroups(data.entries);
+  let browseFramework = 'iso';
   function readLocation() {
     const params = new URLSearchParams(location.search);
     const framework = params.get('marco');
@@ -19,11 +22,20 @@
     state.framework = ['iso', 'itil'].includes(framework) ? framework : 'all';
     state.keyword = keywords.some(record => record.label === topic) ? topic : '';
     state.query = state.keyword ? '' : (params.get('q') || '').slice(0, 180);
+    const entry = entriesById.get(params.get('ficha'));
+    state.entry = entry?.id || '';
+    if (entry) {
+      state.framework = entry.framework;
+      state.query = entry.reference;
+      state.keyword = '';
+    }
     input.value = state.keyword || state.query;
   }
   function saveLocation() {
     const url = new URL(location.href);
-    const values = { q: state.query.trim(), marco: state.framework === 'all' ? '' : state.framework, tema: state.keyword };
+    const values = state.entry ? { q: '', marco: '', tema: '', ficha: state.entry }
+      : { q: state.query.trim(), marco: state.framework === 'all' ? '' : state.framework, tema: state.keyword, ficha: '' };
+    if (state.entry) url.hash = 'consulta';
     for (const [key, value] of Object.entries(values)) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
@@ -119,7 +131,7 @@
   }
 
   function render({ append = false } = {}) {
-    const records = find(state);
+    const records = state.entry ? [entriesById.get(state.entry)] : find(state);
     const shown = Math.min(state.limit, records.length);
     $('#status').textContent = records.length === 0 ? '0 resultados'
       : shown === records.length ? records.length + (records.length === 1 ? ' resultado' : ' resultados')
@@ -148,10 +160,77 @@
   }
 
   function update(changes) {
-    Object.assign(state, changes, { limit: pageSize });
+    Object.assign(state, { entry: '' }, changes, { limit: pageSize });
     render();
     saveLocation();
   }
+
+  function syncExpandLabel() {
+    const panels = [...document.querySelectorAll('#catalog-groups details')];
+    $('#expand-catalog').textContent = panels.every(panel => panel.open) ? 'Contraer todos' : 'Expandir todos';
+  }
+
+  function renderBrowser() {
+    const panel = $('#catalog-groups');
+    panel.replaceChildren();
+    panel.dataset.activeFramework = browseFramework;
+    $('#catalog-status').textContent = browseFramework === 'iso'
+      ? '138 fichas: capítulos 1 a 10, incluidos los subnumerales, 50 definiciones y la Enmienda 1:2024.'
+      : '41 fichas: las 34 prácticas de gestión de ITIL 4 y 7 conceptos de Foundation.';
+    for (const button of document.querySelectorAll('[data-browse]')) button.setAttribute('aria-pressed', String(button.dataset.browse === browseFramework));
+    for (const group of browseGroups[browseFramework]) {
+      const details = element('details', 'catalog-group');
+      const summary = element('summary', 'catalog-summary');
+      const title = element('span', 'catalog-group-title');
+      title.append(element('small', '', group.label), element('strong', '', group.title));
+      summary.append(title, element('span', 'catalog-count', group.records.length + (group.records.length === 1 ? ' ficha' : ' fichas')));
+      const list = element('ul', 'catalog-entries');
+      for (const record of group.records) {
+        const row = element('li');
+        const anchor = element('a', 'catalog-entry');
+        anchor.href = '?ficha=' + encodeURIComponent(record.id) + '#consulta';
+        anchor.dataset.entryId = record.id;
+        if (record.framework === 'iso') anchor.append(element('span', 'catalog-reference', record.reference));
+        anchor.append(element('span', 'catalog-entry-title', record.title));
+        if (record.framework === 'itil') anchor.append(element('small', 'catalog-english', record.reference));
+        if (record.source === 'climate') anchor.append(element('small', 'catalog-english', 'Enmienda 1:2024'));
+        row.append(anchor);
+        list.append(row);
+      }
+      details.addEventListener('toggle', syncExpandLabel);
+      details.append(summary, list);
+      panel.append(details);
+    }
+    syncExpandLabel();
+  }
+
+  for (const button of document.querySelectorAll('[data-browse]')) {
+    button.addEventListener('click', () => {
+      if (browseFramework === button.dataset.browse) return;
+      browseFramework = button.dataset.browse;
+      renderBrowser();
+    });
+  }
+  $('#expand-catalog').addEventListener('click', () => {
+    const panels = [...document.querySelectorAll('#catalog-groups details')];
+    const expand = !panels.every(panel => panel.open);
+    panels.forEach(panel => { panel.open = expand; });
+    syncExpandLabel();
+  });
+  $('#catalog-groups').addEventListener('click', event => {
+    const link = event.target.closest('[data-entry-id]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const entry = entriesById.get(link.dataset.entryId);
+    if (!entry) return;
+    event.preventDefault();
+    input.value = entry.reference;
+    update({ entry: entry.id, query: entry.reference, framework: entry.framework, keyword: '' });
+    const card = document.getElementById(entry.id);
+    const detail = card?.querySelector('details');
+    if (detail) detail.open = true;
+    card?.querySelector('h3')?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: 'center' });
+  });
 
   function runExample(query, framework, goToSearch) {
     input.value = query;
@@ -206,6 +285,9 @@
   $('#itil-count').textContent = data.entries.filter(entry => entry.framework === 'itil' && entry.source !== 'foundation').length;
   $('.overview').hidden = false;
   readLocation();
+  browseFramework = state.framework === 'itil' ? 'itil' : 'iso';
+  renderBrowser();
+  $('#catalogo').hidden = false;
   mountIndex();
   render();
 })();

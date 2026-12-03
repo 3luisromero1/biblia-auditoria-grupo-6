@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Biblia de Auditoría de Sistemas, una guía rápida de ITIL 4 e ISO/IEC 20000-1.">
   <title>Biblia de Auditoría de Sistemas · Grupo 6</title>
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <script defer src="catalog.js?v=3"></script>
   <script defer src="search.js?v=3"></script>
-  <script defer src="app.js?v=3"></script>
+  <script defer src="browse.js?v=4"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <a class="skip-link" href="#consulta">Ir a la consulta</a>
   <header class="site-header">
     <div class="shell masthead">
       <a class="brand" href="#inicio"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span> Auditoría<span class="brand-accent">TI</span></a>
-      <nav aria-label="Navegación principal"><a href="#consulta">Consultar fichas</a><a href="#fuentes">Fuentes</a></nav>
+      <nav aria-label="Navegación principal"><a href="#catalogo">Catálogo completo</a><a href="#consulta">Buscar</a><a href="#fuentes">Fuentes</a></nav>
       <span class="group">GRUPO 6 · ITSM</span>
     </div>
   </header>
@@ -26,7 +27,7 @@
         <h1 id="title">Biblia de Auditoría<br class="hero-break"> de Sistemas</h1>
         <p class="subtitle">ITIL 4 <span>&</span> ISO/IEC 20000-1:2018</p>
         <p class="lede">Encuentra el criterio, la evidencia y la prueba que necesitas para auditar un servicio de TI.</p>
-        <a class="hero-cta" href="#consulta">Explorar el catálogo <span aria-hidden="true">↓</span></a>
+        <a class="hero-cta" href="#catalogo">Explorar el catálogo completo <span aria-hidden="true">↓</span></a>
       </div>
       <div class="hero-graphic audit-sheet" aria-hidden="true">
         <div class="audit-diagram">
@@ -42,6 +43,23 @@
       <article class="coverage metric-all"><span class="metric-mark" aria-hidden="true">▤</span><div><strong id="total-count"></strong><span>Fichas de auditoría</span></div></article>
       <button class="coverage metric-iso" data-preset="iso" type="button"><span class="metric-mark" aria-hidden="true">§</span><span><strong id="iso-count"></strong><span>Fichas ISO/IEC 20000-1</span></span><span class="metric-arrow" aria-hidden="true">&gt;</span></button>
       <button class="coverage metric-itil" data-preset="itil" type="button"><span class="metric-mark" aria-hidden="true">✦</span><span><strong id="itil-count"></strong><span>Prácticas de ITIL 4</span></span><span class="metric-arrow" aria-hidden="true">&gt;</span></button>
+    </section>
+
+    <section id="catalogo" class="catalog-browser" aria-labelledby="catalog-title" hidden>
+      <div class="catalog-head">
+        <div><span class="section-label">GUÍA POR MARCO</span><h2 id="catalog-title">Catálogo completo</h2>
+        <p>Recorre el índice por capítulo o familia de prácticas. Cada título abre su ficha completa.</p></div>
+        <a href="#consulta" class="catalog-search-link">Ir al buscador</a>
+      </div>
+      <div class="catalog-controls">
+        <div class="filters" role="group" aria-label="Elegir marco del catálogo completo">
+          <button type="button" data-browse="iso" aria-pressed="true">ISO/IEC 20000-1:2018</button>
+          <button type="button" data-browse="itil" aria-pressed="false">ITIL 4</button>
+        </div>
+        <button id="expand-catalog" type="button" class="compact-btn">Expandir todos</button>
+      </div>
+      <p id="catalog-status" class="catalog-status" role="status"></p>
+      <div id="catalog-groups" class="catalog-groups"></div>
     </section>
 
     <section id="consulta" class="workspace" aria-label="Consultar fichas">

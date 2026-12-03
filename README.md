@@ -29,11 +29,12 @@ Abre `index.html` en Edge, Chrome o Firefox. También puedes servir la carpeta c
 | `3.2.20` | Referencia del glosario para acuerdo de nivel de servicio. |
 | `cambio climático` | Las fichas 4.1 y 4.2, vinculadas a la Enmienda 1:2024. |
 
-La portada muestra la cobertura real del catálogo. Puedes filtrar por marco, usar consultas rápidas o activar la vista compacta para desplegar solo las fichas que necesites. Las consultas y filtros quedan en la URL al abrir la página publicada.
+La portada muestra la cobertura real del catálogo. En **Catálogo completo** puedes recorrer los diez capítulos ISO y las familias de prácticas de ITIL 4 sin pasar por la paginación. Cada título abre la ficha individual. Puedes filtrar por marco, usar consultas rápidas o activar la vista compacta para desplegar solo las fichas que necesites. Las consultas y filtros quedan en la URL al abrir la página publicada.
 
 ## Código
 
 - `catalog.js` contiene palabras clave, sinónimos, fichas y fuentes.
+- `browse.js` organiza los capítulos ISO y las familias de prácticas de ITIL 4.
 - `search.js` normaliza las búsquedas, cruza los filtros y ordena los resultados por relevancia.
 - `app.js` presenta fichas y controla el estado de la consulta.
 - `index.html` y `styles.css` componen la interfaz adaptable.

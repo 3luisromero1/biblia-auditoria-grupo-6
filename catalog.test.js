@@ -111,3 +111,16 @@ test('clause searches accept comma separators and keep exact references with a t
   assert.equal(find({ query: 'ISO 20000-1 8.6.1 incidentes' })[0]?.id, 'iso-8-6-1');
   assert.equal(find({ query: '9.2.2 auditoría' })[0]?.id, 'iso-9-2-2');
 });
+
+test('the full browser indexes all 179 cards once, organized by chapter and ITIL family', () => {
+  const { buildGroups } = require('./browse.js');
+  const grouped = buildGroups(data.entries);
+  assert.equal(grouped.iso.length, 10);
+  assert.deepEqual(grouped.iso.map(g => g.records.length), [3, 1, 53, 5, 6, 6, 11, 41, 7, 5]);
+  assert.deepEqual(grouped.itil.map(g => g.records.length), [14, 17, 3, 7]);
+  const complete = [...grouped.iso, ...grouped.itil].flatMap(g => g.records);
+  assert.equal(complete.length, 179);
+  assert.deepEqual(new Set(ids(complete)), new Set(ids(data.entries)));
+  assert.equal(grouped.iso[7].records.find(e => e.id === 'iso-8-7-3-2')?.reference, '8.7.3.2');
+  assert.ok(grouped.itil[0].records.some(e => e.id === 'itil-information-security-management'));
+});
